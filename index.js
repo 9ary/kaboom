@@ -14,6 +14,8 @@ const Hint = {
 
 class Game {
   constructor(width, height, numMines) {
+    this.isTouch = (('ontouchstart' in window) || (navigator.MaxTouchPoints > 0) || (navigator.msMaxTouchPoints > 0));
+
     this.width = width;
     this.height = height;
     this.numMines = numMines;
@@ -43,8 +45,6 @@ class Game {
 
     this.cells = [];
 
-    const isTouch = (('ontouchstart' in window) || (navigator.MaxTouchPoints > 0) || (navigator.msMaxTouchPoints > 0));
-
     for (let y = 0; y < this.height; y++) {
       this.cells.push([]);
       const row = document.createElement('div');
@@ -56,7 +56,7 @@ class Game {
         cell.onmousedown = e => this.cellMouseDown(e, x, y);
         cell.ondblclick = e => this.cellDblClick(e, x, y);
         cell.oncontextmenu = e => e.preventDefault();
-        if (isTouch) {
+        if (this.isTouch) {
           cell.setAttribute('data-long-press-delay', 500);
           cell.addEventListener('long-press', e => this.cellLongPress(e, x, y));
         }
@@ -76,8 +76,12 @@ class Game {
 
   cellClick(e, x, y) {
     e.preventDefault();
-    if (!this.safeMode) {
+    if (this.map.labels[y][x] !== null) {
+      this.revealAround(x, y);
+    } else if (!this.safeMode) {
       this.reveal(x, y);
+    } else if (this.isTouch) {
+      this.toggleFlag(x, y);
     }
   }
 
@@ -103,15 +107,17 @@ class Game {
 
   cellDblClick(e, x, y) {
     e.preventDefault();
-    if (this.safeMode && this.map.labels[y][x] === null) {
+    if (this.safeMode && !this.isTouch) {
       this.reveal(x, y);
-    } else {
-      this.revealAround(x, y);
     }
   }
 
   cellLongPress(e, x, y) {
-    this.toggleFlag(x, y);
+    if (!this.safeMode) {
+      this.toggleFlag(x, y);
+    } else {
+      this.reveal(x, y);
+    }
   }
 
   revealAround(x, y) {
